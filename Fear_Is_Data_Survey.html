@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fear Is Data — Research Survey</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B2A4A;--gold:#C9A84C;--white:#FFFFFF;--bg:#F7F6F3;
+  --muted:#6B7280;--border:#E5E3DC;--danger:#DC2626;--success:#059669;
+  --navy-light:#2E4278;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--navy);min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;padding:24px 16px 64px}
+
+/* ── Progress ── */
+.prog-rail{position:fixed;top:0;left:0;right:0;height:3px;background:var(--border);z-index:200}
+.prog-fill{height:100%;background:var(--gold);transition:width .4s ease}
+
+/* ── Card ── */
+.card{background:var(--white);border-radius:14px;padding:40px 48px;
+  max-width:680px;width:100%;
+  box-shadow:0 1px 4px rgba(0,0,0,.07),0 8px 28px rgba(27,42,74,.07);
+  margin-top:44px}
+
+/* ── Typography ── */
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;
+  color:var(--gold);margin-bottom:10px}
+h1.serif{font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:normal;
+  color:var(--navy);line-height:1.35;margin-bottom:12px}
+.q-num{font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;
+  color:var(--gold);margin-bottom:8px}
+.q-text{font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:normal;
+  color:var(--navy);line-height:1.55;margin-bottom:6px}
+.q-sub{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.5}
+
+/* ── Options ── */
+.options{display:flex;flex-direction:column;gap:9px;margin-top:22px}
+.opt{display:flex;align-items:flex-start;gap:13px;padding:13px 16px;
+  border:1.5px solid var(--border);border-radius:9px;cursor:pointer;
+  transition:border-color .15s,background .15s;user-select:none}
+.opt:hover{border-color:var(--gold);background:#FFFDF7}
+.opt.selected{border-color:var(--navy);background:#EEF2FA}
+.opt input{flex-shrink:0;width:17px;height:17px;margin-top:2px;accent-color:var(--navy);cursor:pointer}
+.opt-label{font-size:14px;color:var(--navy);line-height:1.5}
+
+/* ── Textarea ── */
+.survey-ta{width:100%;border:1.5px solid var(--border);border-radius:9px;
+  padding:13px 15px;font-size:14px;font-family:inherit;color:var(--navy);
+  resize:vertical;min-height:96px;line-height:1.6;transition:border-color .15s;margin-top:22px}
+.survey-ta:focus{outline:none;border-color:var(--navy)}
+.survey-ta::placeholder{color:#B8B8B8}
+
+/* ── Select ── */
+.survey-sel{width:100%;border:1.5px solid var(--border);border-radius:9px;
+  padding:12px 14px;font-size:14px;font-family:inherit;color:var(--navy);
+  background:var(--white);cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%231B2A4A' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+.survey-sel:focus{outline:none;border-color:var(--navy)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 28px;border-radius:9px;font-size:14px;font-weight:600;
+  cursor:pointer;border:none;transition:all .17s;font-family:inherit}
+.btn-primary{background:var(--navy);color:var(--white)}
+.btn-primary:hover{background:var(--navy-light);transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{background:#B0B8C4;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;color:var(--muted);padding:12px 14px}
+.btn-ghost:hover{color:var(--navy)}
+.btn-outline{background:var(--white);color:var(--navy);
+  border:1.5px solid var(--navy);padding:10px 20px}
+.btn-outline:hover{background:var(--navy);color:var(--white)}
+
+/* ── Nav row ── */
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:30px}
+
+/* ── Welcome meta ── */
+.w-meta{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin:18px 0 28px}
+.w-meta-item{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.w-meta-item svg{color:var(--gold)}
+
+/* ── Spinner ── */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Fade ── */
+.fade{animation:fadeUp .28s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Demographics ── */
+.demo-pair{display:flex;flex-direction:column;gap:18px;margin-top:22px}
+.demo-pair label{font-size:13px;font-weight:600;color:var(--navy);display:block;margin-bottom:5px}
+
+/* ── Thank-you icon ── */
+.ty-icon{width:54px;height:54px;border-radius:50%;background:#EFF4FF;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 18px;font-size:26px}
+
+/* ── Setup modal ── */
+.setup-overlay{position:fixed;inset:0;background:rgba(27,42,74,.88);
+  z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.setup-modal{background:var(--white);border-radius:14px;padding:40px;
+  max-width:580px;width:100%;max-height:92vh;overflow-y:auto}
+.setup-modal h2{font-family:Georgia,serif;font-size:21px;font-weight:normal;
+  color:var(--navy);margin-bottom:12px}
+.setup-modal p{font-size:14px;color:var(--muted);line-height:1.65;margin-bottom:14px}
+.step-box{background:var(--bg);border-radius:8px;padding:14px 16px;
+  margin-bottom:10px;font-size:13px;line-height:1.65}
+.step-box .sn{font-weight:700;color:var(--gold)}
+.setup-inp{width:100%;border:1.5px solid var(--border);border-radius:7px;
+  padding:10px 12px;font-size:13px;font-family:monospace;color:var(--navy);margin-top:5px}
+.setup-inp:focus{outline:none;border-color:var(--navy)}
+.setup-lbl{font-size:13px;font-weight:600;color:var(--navy);display:block;margin-bottom:4px;margin-top:14px}
+.err{color:var(--danger);font-size:13px;margin-top:6px}
+
+/* ── Admin ── */
+#admin-view{display:none;width:100%;max-width:1100px;padding:20px 0}
+.adm-header{background:var(--navy);border-radius:12px;padding:30px 38px;
+  color:var(--white);margin-bottom:20px}
+.adm-header h1{font-family:Georgia,serif;font-size:24px;font-weight:normal;margin-bottom:6px}
+.adm-header p{font-size:13px;opacity:.65}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:20px}
+.stat{background:var(--white);border-radius:10px;padding:20px 22px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.stat-val{font-size:30px;font-weight:700;color:var(--navy);line-height:1}
+.stat-lbl{font-size:12px;color:var(--muted);margin-top:5px}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(470px,1fr));gap:18px;margin-bottom:20px}
+.chart-card{background:var(--white);border-radius:10px;padding:26px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.chart-card h3{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:18px;line-height:1.45}
+.chart-card h3 span{font-weight:400;color:var(--muted);font-size:12px}
+.chart-wrap{position:relative;height:240px}
+.quotes-card{background:var(--white);border-radius:10px;padding:26px;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:18px}
+.quotes-card h3{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:18px}
+.quote{border-left:3px solid var(--gold);padding:11px 14px;margin-bottom:10px;
+  background:var(--bg);border-radius:0 7px 7px 0;
+  font-size:14px;color:var(--navy);line-height:1.6;font-style:italic}
+.raw-card{background:var(--white);border-radius:10px;padding:26px;
+  box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.raw-card h3{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:18px}
+.raw-table{width:100%;border-collapse:collapse;font-size:12px;overflow-x:auto;display:block}
+.raw-table th{padding:8px 10px;text-align:left;color:var(--muted);
+  border-bottom:2px solid var(--border);white-space:nowrap}
+.raw-table td{padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.adm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.pw-gate{text-align:center}
+.pw-gate h2{font-family:Georgia,serif;font-size:21px;font-weight:normal;color:var(--navy);margin-bottom:10px}
+.pw-gate p{font-size:14px;color:var(--muted);margin-bottom:22px}
+.pw-inp{width:100%;max-width:280px;border:1.5px solid var(--border);border-radius:9px;
+  padding:12px 16px;font-size:14px;font-family:inherit;text-align:center;
+  letter-spacing:3px;color:var(--navy);margin-bottom:14px}
+.pw-inp:focus{outline:none;border-color:var(--navy)}
+.hr{border:none;border-top:1px solid var(--border);margin:24px 0}
+
+@media(max-width:600px){
+  .card{padding:26px 20px}
+  .charts-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="prog-rail" id="prog-rail" style="display:none">
+  <div class="prog-fill" id="prog-fill"></div>
+</div>
+
+<!-- Survey view -->
+<div id="survey-view" style="width:100%;max-width:680px">
+  <div id="screen"></div>
+</div>
+
+<!-- Admin view -->
+<div id="admin-view">
+  <div id="adm-pw-gate" class="card" style="margin-top:80px">
+    <div class="pw-gate">
+      <p class="eyebrow">Research Dashboard</p>
+      <h2>Fear Is Data — Survey Analysis</h2>
+      <p>Enter the admin password to view results.</p>
+      <input type="password" class="pw-inp" id="pw-inp" placeholder="••••••••"
+             onkeydown="if(event.key==='Enter')chkPw()">
+      <br>
+      <button class="btn btn-primary" onclick="chkPw()">Access Dashboard</button>
+      <p id="pw-err" class="err" style="display:none;margin-top:10px">Incorrect password.</p>
+    </div>
+  </div>
+  <div id="adm-dashboard" style="display:none"></div>
+</div>
+
+<!-- Setup modal -->
+<div class="setup-overlay" id="setup-overlay" style="display:none">
+  <div class="setup-modal">
+    <p class="eyebrow">First-time setup</p>
+    <h2>Connect to Airtable</h2>
+    <p>Survey responses are stored in Airtable — a free, no-code database. One-time setup takes about 10 minutes.</p>
+
+    <div class="step-box"><span class="sn">Step 1 —</span> Go to <strong>airtable.com</strong>, create a free account, then create a new Base called <em>Fear Is Data Survey</em>.</div>
+    <div class="step-box"><span class="sn">Step 2 —</span> Inside that Base, rename the default table to <strong>Responses</strong>. Add these fields — all <em>Single line text</em> except OpenText which is <em>Long text</em>:<br>
+      <code style="display:block;margin-top:8px;background:#eee;padding:8px;border-radius:5px;font-size:11px;line-height:1.9">
+        Role &nbsp;·&nbsp; Scale &nbsp;·&nbsp; PrimaryResistor &nbsp;·&nbsp; PatternsObserved &nbsp;·&nbsp; LeadershipResponse<br>
+        ResistanceGaps &nbsp;·&nbsp; DashboardAccuracy &nbsp;·&nbsp; InformalVsFormal &nbsp;·&nbsp; MostEffective<br>
+        OpenText &nbsp;·&nbsp; Industry &nbsp;·&nbsp; YearsInTransformation &nbsp;·&nbsp; Timestamp
+      </code>
+    </div>
+    <div class="step-box"><span class="sn">Step 3 —</span> Go to <strong>airtable.com/create/tokens</strong>, create a Personal Access Token with <em>data.records:write</em> and <em>data.records:read</em> scopes for your base.</div>
+    <div class="step-box"><span class="sn">Step 4 —</span> Find your Base ID: open your base in the browser — the URL contains <code>app</code> followed by letters/numbers. Copy it.</div>
+
+    <div class="hr"></div>
+    <p style="font-weight:600;color:var(--navy);margin-bottom:0">Enter your credentials</p>
+
+    <label class="setup-lbl">Airtable Personal Access Token</label>
+    <input type="text" class="setup-inp" id="s-token" placeholder="patXXXXXXXXXXXXXX.XXXXXXXX">
+
+    <label class="setup-lbl">Base ID</label>
+    <input type="text" class="setup-inp" id="s-base" placeholder="appXXXXXXXXXXXXXX">
+
+    <label class="setup-lbl">Admin dashboard password</label>
+    <input type="text" class="setup-inp" id="s-pw" value="fearisdata2026">
+
+    <p id="setup-err" class="err" style="display:none;margin-bottom:8px"></p>
+    <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveSetup()">Save & Launch →</button>
+      <button class="btn btn-ghost" onclick="demoMode()" style="font-size:13px">Skip — use demo mode</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:12px">Credentials are saved in your browser's local storage. Demo mode stores responses locally in this browser only — good for testing.</p>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════
+const DEFAULT_PW = 'fearisdata2026';
+let CFG = {
+  token:   localStorage.getItem('fid_tok') || '',
+  base:    localStorage.getItem('fid_base') || '',
+  pw:      localStorage.getItem('fid_pw')  || DEFAULT_PW,
+  demo:    localStorage.getItem('fid_demo') === '1'
+};
+
+// ═══════════════════════════════════════════════
+// SURVEY QUESTIONS
+// ═══════════════════════════════════════════════
+const QS = [
+  { id:'welcome', type:'welcome' },
+
+  { id:'role', type:'single', num:1,
+    text:'In your most recent AI or digital transformation programme, what was your primary role?',
+    opts:[
+      {v:'sponsor',   l:'Programme sponsor / executive champion'},
+      {v:'director',  l:'Programme director or lead'},
+      {v:'workstream',l:'Workstream or initiative owner'},
+      {v:'change',    l:'Change management or communications lead'},
+      {v:'advisor',   l:'External advisor or consultant'},
+      {v:'other',     l:'Other'}
+    ]},
+
+  { id:'scale', type:'single', num:2,
+    text:'Approximately how many people were directly affected by that programme?',
+    opts:[
+      {v:'<500',       l:'Fewer than 500'},
+      {v:'500-2000',   l:'500 – 2,000'},
+      {v:'2000-10000', l:'2,000 – 10,000'},
+      {v:'>10000',     l:'More than 10,000'}
+    ]},
+
+  { id:'primaryResistor', type:'single', num:3,
+    text:'Think of the most senior person who consistently resisted or slowed your programme. Which description best fits their behaviour?',
+    sub:'Choose the closest match.',
+    opts:[
+      {v:'fear',     l:'Raised governance concerns, requested additional review cycles, or asked for more sign-offs — without specifying what would resolve their concerns'},
+      {v:'ego',      l:'Held a stable public position that did not fully reflect their private concerns; shifted their stance depending on the audience'},
+      {v:'politics', l:'Supported the programme in formal settings while ensuring their team\'s interests and territory were protected in parallel'},
+      {v:'distrust', l:'Expressed consistent scepticism about the programme\'s likelihood of success, based on how previous programmes had gone'},
+      {v:'none',     l:'There was no significant senior resistance in that programme'}
+    ]},
+
+  { id:'patternsObserved', type:'multi', num:4,
+    text:'Which of the following patterns of resistance did you encounter in that programme?',
+    sub:'Select all that apply.',
+    opts:[
+      {v:'fear',     l:'Resistance driven by uncertainty about personal competence or role relevance in the new environment'},
+      {v:'ego',      l:'Resistance driven by the need to protect an established domain of influence, expertise, or institutional standing'},
+      {v:'politics', l:'Resistance driven by concerns about relative power, territory, or data access after the transformation'},
+      {v:'distrust', l:'Resistance driven by scepticism based on previous failed or defunded transformation programmes'},
+      {v:'none',     l:'None of the above — I did not observe significant resistance'}
+    ]},
+
+  { id:'leadershipResponse', type:'single', num:5,
+    text:'When significant resistance emerged, what was the most common response from programme leadership?',
+    opts:[
+      {v:'communication', l:'More communication: additional presentations, engagement sessions, or a stronger case for change'},
+      {v:'accommodation', l:'Programme adjustment: slower pace, softer targets, or wider consultation'},
+      {v:'negotiation',   l:'Individual negotiation: direct conversations with the resistor about their specific concerns'},
+      {v:'diagnostic',    l:'Diagnostic inquiry: a structured effort to understand what the resistance was actually pointing to in the programme\'s design'},
+      {v:'escalation',    l:'Escalation: involving senior sponsors or applying hierarchical pressure'}
+    ]},
+
+  { id:'resistanceGaps', type:'single', num:6,
+    text:'In retrospect, how often did resistance in your programme turn out to reflect a genuine gap, risk, or design flaw?',
+    opts:[
+      {v:'1', l:'Rarely or never — most resistance was unfounded obstruction'},
+      {v:'2', l:'Occasionally — some resistance pointed to real issues'},
+      {v:'3', l:'About half the time'},
+      {v:'4', l:'Most of the time — resistance reliably flagged something worth addressing'},
+      {v:'5', l:'Almost always — I cannot think of a case where resistance was purely obstructive'}
+    ]},
+
+  { id:'dashboardAccuracy', type:'single', num:7,
+    text:'At the moment of highest tension in your programme, how accurately did formal status reporting reflect actual programme trajectory?',
+    sub:'Think of RAG ratings, steering decks, or executive dashboards.',
+    opts:[
+      {v:'5', l:'Very accurately — formal reporting matched my assessment closely'},
+      {v:'4', l:'Mostly accurately — minor gaps, nothing significant'},
+      {v:'3', l:'Somewhat accurately — I was more concerned than the formal picture suggested'},
+      {v:'2', l:'Poorly — the formal picture was significantly more positive than reality'},
+      {v:'1', l:'Very poorly — formal reporting bore little resemblance to actual programme health'}
+    ]},
+
+  { id:'informalVsFormal', type:'single', num:8,
+    text:'How often did you receive materially different information informally — in corridor conversations, bilateral calls, or off-record exchanges — compared to what appeared in formal steering updates?',
+    opts:[
+      {v:'rarely',         l:'Rarely or never — informal and formal channels were well-aligned'},
+      {v:'occasionally',   l:'Occasionally — a few meaningful divergences over the programme'},
+      {v:'regularly',      l:'Regularly — informal channels carried important signals monthly or more'},
+      {v:'very_frequently',l:'Very frequently — the informal channel was consistently more informative than the formal one'}
+    ]},
+
+  { id:'mostEffective', type:'single', num:9,
+    text:'What approach proved most effective in your programme for understanding and resolving significant resistance?',
+    opts:[
+      {v:'communication', l:'Increasing the frequency and quality of formal communications'},
+      {v:'training',      l:'Providing training or capability-building for those resisting'},
+      {v:'conversations', l:'Having direct, private conversations focused on understanding the resistor\'s actual concerns'},
+      {v:'incentives',    l:'Restructuring incentives, roles, or accountabilities to align interests'},
+      {v:'pressure',      l:'Applying pressure from senior sponsors'},
+      {v:'nothing',       l:'Nothing was particularly effective'}
+    ]},
+
+  { id:'openText', type:'text', num:10,
+    text:'Optional: what would you tell a first-time transformation leader about what resistance is actually telling them?',
+    sub:'Two or three sentences. Skip if you prefer.',
+    ph:'Your insight here…'},
+
+  { id:'demographics', type:'demo', num:11,
+    text:'Almost done — two quick questions about your background.' },
+
+  { id:'thankyou', type:'thankyou' }
+];
+
+const TOTAL = QS.filter(q => !['welcome','thankyou'].includes(q.type)).length;
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let idx = 0;
+let R = {};   // responses
+let chartObjs = {};
+
+// ═══════════════════════════════════════════════
+// ROUTING
+// ═══════════════════════════════════════════════
+function init() {
+  const p = new URLSearchParams(location.search);
+  if (p.get('view') === 'admin') {
+    document.getElementById('survey-view').style.display = 'none';
+    document.getElementById('admin-view').style.display = 'block';
+    return;
+  }
+  if (!CFG.token && !CFG.demo) {
+    document.getElementById('setup-overlay').style.display = 'flex';
+  }
+  render();
+}
+
+// ═══════════════════════════════════════════════
+// SETUP
+// ═══════════════════════════════════════════════
+function saveSetup() {
+  const tok  = document.getElementById('s-token').value.trim();
+  const base = document.getElementById('s-base').value.trim();
+  const pw   = document.getElementById('s-pw').value.trim();
+  const err  = document.getElementById('setup-err');
+  if (!tok || !base) { err.textContent='Please enter both token and Base ID.'; err.style.display='block'; return; }
+  localStorage.setItem('fid_tok',  tok);
+  localStorage.setItem('fid_base', base);
+  localStorage.setItem('fid_pw',   pw || DEFAULT_PW);
+  localStorage.removeItem('fid_demo');
+  CFG = { token:tok, base, pw: pw||DEFAULT_PW, demo:false };
+  document.getElementById('setup-overlay').style.display = 'none';
+  render();
+}
+function demoMode() {
+  localStorage.setItem('fid_demo','1');
+  CFG.demo = true;
+  document.getElementById('setup-overlay').style.display = 'none';
+  render();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER ENGINE
+// ═══════════════════════════════════════════════
+function render() {
+  const q = QS[idx];
+  const el = document.getElementById('screen');
+
+  // Progress bar
+  const rail = document.getElementById('prog-rail');
+  if (!['welcome','thankyou'].includes(q.type)) {
+    rail.style.display = 'block';
+    document.getElementById('prog-fill').style.width =
+      (idx / (QS.length - 1) * 100) + '%';
+  } else {
+    rail.style.display = 'none';
+  }
+
+  const html = {
+    welcome:  renderWelcome,
+    single:   () => renderSingle(q),
+    multi:    () => renderMulti(q),
+    text:     () => renderText(q),
+    demo:     () => renderDemo(q),
+    thankyou: renderThankYou
+  }[q.type]();
+
+  el.innerHTML = html;
+  el.classList.remove('fade');
+  void el.offsetWidth;
+  el.classList.add('fade');
+
+  // Restore prior answers
+  restore(q);
+  updateBtn();
+}
+
+function restore(q) {
+  if (q.type === 'single' && R[q.id]) {
+    document.querySelectorAll('.opt').forEach(o => {
+      if (o.dataset.val === R[q.id]) {
+        o.classList.add('selected');
+        o.querySelector('input').checked = true;
+      }
+    });
+  }
+  if (q.type === 'multi' && R[q.id]) {
+    const vals = R[q.id].split(',');
+    document.querySelectorAll('.opt').forEach(o => {
+      if (vals.includes(o.dataset.val)) {
+        o.classList.add('selected');
+        o.querySelector('input').checked = true;
+      }
+    });
+  }
+  if (q.type === 'text' && R[q.id]) {
+    const ta = document.getElementById('ta-' + q.id);
+    if (ta) ta.value = R[q.id];
+  }
+  if (q.type === 'demo') {
+    if (R.industry) document.getElementById('sel-industry').value = R.industry;
+    if (R.years)    document.getElementById('sel-years').value    = R.years;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════════
+function renderWelcome() {
+  return `<div class="card" style="text-align:center">
+    <p class="eyebrow">HBR Research · May 2026</p>
+    <h1 class="serif">Fear Is Data</h1>
+    <p style="font-size:15px;color:var(--muted);line-height:1.65;max-width:460px;margin:0 auto 8px">
+      A research survey on resistance, misreading, and the intelligence hidden inside transformation programmes.
+    </p>
+    <div class="w-meta">
+      <div class="w-meta-item">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg> 5 minutes
+      </div>
+      <div class="w-meta-item">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg> Anonymous
+      </div>
+      <div class="w-meta-item">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg> ~50 senior leaders
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--muted);max-width:440px;margin:0 auto 28px;line-height:1.65">
+      Your responses support a Harvard Business Review article on how transformation leaders can
+      <em>read</em> — rather than manage — resistance to change. Results are anonymised and aggregated.
+    </p>
+    <button class="btn btn-primary" onclick="next()" style="min-width:150px">Begin Survey →</button>
+    <p style="font-size:12px;color:var(--muted);margin-top:14px">
+      By Laurent Rosfelder, UBS Global Wealth Management · INSEAD MBA
+    </p>
+  </div>`;
+}
+
+function renderSingle(q) {
+  const opts = q.opts.map(o =>
+    `<div class="opt" data-val="${o.v}" onclick="pick('${q.id}',this)">
+       <input type="radio" name="${q.id}" value="${o.v}">
+       <span class="opt-label">${o.l}</span>
+     </div>`).join('');
+  return `<div class="card">
+    <p class="q-num">Question ${q.num} of ${TOTAL}</p>
+    <p class="q-text">${q.text}</p>
+    ${q.sub ? `<p class="q-sub">${q.sub}</p>` : ''}
+    <div class="options">${opts}</div>
+    ${nav(q)}
+  </div>`;
+}
+
+function renderMulti(q) {
+  const opts = q.opts.map(o =>
+    `<div class="opt" data-val="${o.v}" onclick="toggle('${q.id}',this,'${o.v}')">
+       <input type="checkbox" name="${q.id}" value="${o.v}">
+       <span class="opt-label">${o.l}</span>
+     </div>`).join('');
+  return `<div class="card">
+    <p class="q-num">Question ${q.num} of ${TOTAL}</p>
+    <p class="q-text">${q.text}</p>
+    ${q.sub ? `<p class="q-sub">${q.sub}</p>` : ''}
+    <div class="options">${opts}</div>
+    ${nav(q)}
+  </div>`;
+}
+
+function renderText(q) {
+  return `<div class="card">
+    <p class="q-num">Question ${q.num} of ${TOTAL}</p>
+    <p class="q-text">${q.text}</p>
+    ${q.sub ? `<p class="q-sub">${q.sub}</p>` : ''}
+    <textarea class="survey-ta" id="ta-${q.id}" placeholder="${q.ph||''}"
+      oninput="R['${q.id}']=this.value"></textarea>
+    ${nav(q)}
+  </div>`;
+}
+
+function renderDemo(q) {
+  return `<div class="card">
+    <p class="q-num">Question ${q.num} of ${TOTAL}</p>
+    <p class="q-text">${q.text}</p>
+    <div class="demo-pair">
+      <div>
+        <label for="sel-industry">Your industry sector</label>
+        <select class="survey-sel" id="sel-industry"
+          onchange="R.industry=this.value;updateBtn()">
+          <option value="">Select…</option>
+          <option value="financial_services">Financial services</option>
+          <option value="consulting">Consulting / professional services</option>
+          <option value="technology">Technology</option>
+          <option value="healthcare">Healthcare / pharma</option>
+          <option value="manufacturing">Manufacturing / industrials</option>
+          <option value="public_sector">Public sector</option>
+          <option value="retail_consumer">Retail / consumer</option>
+          <option value="energy">Energy / utilities</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="sel-years">Years leading transformation programmes</label>
+        <select class="survey-sel" id="sel-years"
+          onchange="R.years=this.value;updateBtn()">
+          <option value="">Select…</option>
+          <option value="<3">Fewer than 3 years</option>
+          <option value="3-7">3 – 7 years</option>
+          <option value="8-15">8 – 15 years</option>
+          <option value=">15">More than 15 years</option>
+        </select>
+      </div>
+    </div>
+    ${nav(q, true)}
+  </div>`;
+}
+
+function renderThankYou() {
+  document.getElementById('prog-rail').style.display = 'none';
+  return `<div class="card" style="text-align:center">
+    <div class="ty-icon">✓</div>
+    <p class="eyebrow">Thank you</p>
+    <h1 class="serif" style="font-size:22px;margin-bottom:14px">Your response has been recorded.</h1>
+    <p style="font-size:15px;color:var(--muted);max-width:400px;margin:0 auto 22px;line-height:1.65">
+      The survey closes in mid-May 2026. Results will inform an article in
+      <em>Harvard Business Review</em> on reading resistance in AI transformations.
+    </p>
+    <div class="hr"></div>
+    <p style="font-size:13px;color:var(--muted)">
+      Research by <strong style="color:var(--navy)">Laurent Rosfelder</strong>,
+      Head of Front-to-Back Digitalisation, UBS Global Wealth Management.<br>
+      Based on <em>The Only Transformation That Lasts</em> (forthcoming).
+    </p>
+  </div>`;
+}
+
+function nav(q, isLast=false) {
+  const isFirst = idx === 1;
+  return `<div class="nav">
+    ${!isFirst ? `<button class="btn btn-ghost" onclick="back()">← Back</button>` : '<span></span>'}
+    <button class="btn btn-primary" id="next-btn" onclick="${isLast?'submit()':'next()'}">
+      ${isLast ? 'Submit →' : 'Next →'}
+    </button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// INTERACTION
+// ═══════════════════════════════════════════════
+function pick(qid, el) {
+  el.closest('.options').querySelectorAll('.opt').forEach(o => {
+    o.classList.remove('selected');
+    o.querySelector('input').checked = false;
+  });
+  el.classList.add('selected');
+  el.querySelector('input').checked = true;
+  R[qid] = el.dataset.val;
+  updateBtn();
+}
+
+function toggle(qid, el, val) {
+  const inp = el.querySelector('input');
+  inp.checked = !inp.checked;
+  el.classList.toggle('selected', inp.checked);
+
+  // Mutual exclusivity with 'none'
+  if (val === 'none' && inp.checked) {
+    el.closest('.options').querySelectorAll('.opt').forEach(o => {
+      if (o.dataset.val !== 'none') { o.classList.remove('selected'); o.querySelector('input').checked=false; }
+    });
+  } else if (val !== 'none' && inp.checked) {
+    el.closest('.options').querySelectorAll('.opt').forEach(o => {
+      if (o.dataset.val === 'none') { o.classList.remove('selected'); o.querySelector('input').checked=false; }
+    });
+  }
+
+  R[qid] = Array.from(el.closest('.options').querySelectorAll('input:checked')).map(i=>i.value).join(',');
+  updateBtn();
+}
+
+function updateBtn() {
+  const q = QS[idx];
+  const btn = document.getElementById('next-btn');
+  if (!btn) return;
+  const valid = {
+    single: () => !!R[q.id],
+    multi:  () => !!(R[q.id] && R[q.id].length),
+    text:   () => true,
+    demo:   () => !!(R.industry && R.years),
+    welcome:() => true
+  }[q.type];
+  btn.disabled = valid ? !valid() : false;
+}
+
+function next() { if (idx < QS.length-1) { idx++; render(); } }
+function back() { if (idx > 0)           { idx--; render(); } }
+
+// ═══════════════════════════════════════════════
+// SUBMIT
+// ═══════════════════════════════════════════════
+async function submit() {
+  const btn = document.getElementById('next-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Saving…';
+
+  const record = {
+    Role:                 R.role               || '',
+    Scale:                R.scale              || '',
+    PrimaryResistor:      R.primaryResistor    || '',
+    PatternsObserved:     R.patternsObserved   || '',
+    LeadershipResponse:   R.leadershipResponse || '',
+    ResistanceGaps:       R.resistanceGaps     || '',
+    DashboardAccuracy:    R.dashboardAccuracy  || '',
+    InformalVsFormal:     R.informalVsFormal   || '',
+    MostEffective:        R.mostEffective      || '',
+    OpenText:             R.openText           || '',
+    Industry:             R.industry           || '',
+    YearsInTransformation:R.years              || '',
+    Timestamp:            new Date().toISOString()
+  };
+
+  try {
+    if (CFG.demo) {
+      const prev = JSON.parse(localStorage.getItem('fid_recs')||'[]');
+      prev.push(record);
+      localStorage.setItem('fid_recs', JSON.stringify(prev));
+    } else {
+      const resp = await fetch(`https://api.airtable.com/v0/${CFG.base}/Responses`, {
+        method:'POST',
+        headers:{ 'Authorization':'Bearer '+CFG.token, 'Content-Type':'application/json' },
+        body: JSON.stringify({ fields: record })
+      });
+      if (!resp.ok) { const e=await resp.json(); throw new Error(e.error?.message||'Airtable error'); }
+    }
+    idx = QS.length - 1;
+    render();
+  } catch(e) {
+    btn.disabled = false;
+    btn.textContent = 'Submit →';
+    alert('Error saving your response: ' + e.message + '\n\nPlease try again.');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// ADMIN DASHBOARD
+// ═══════════════════════════════════════════════
+function chkPw() {
+  const input = document.getElementById('pw-inp').value;
+  const stored = localStorage.getItem('fid_pw') || DEFAULT_PW;
+  if (input === stored) {
+    document.getElementById('adm-pw-gate').style.display   = 'none';
+    document.getElementById('adm-dashboard').style.display = 'block';
+    loadDashboard();
+  } else {
+    document.getElementById('pw-err').style.display = 'block';
+  }
+}
+
+async function loadDashboard() {
+  const dash = document.getElementById('adm-dashboard');
+  dash.innerHTML = '<p style="padding:40px;text-align:center;color:var(--muted)">Loading responses…</p>';
+  let recs = [];
+  try {
+    if (CFG.demo || !CFG.token) {
+      recs = JSON.parse(localStorage.getItem('fid_recs')||'[]');
+    } else {
+      let off = null;
+      do {
+        const url = new URL(`https://api.airtable.com/v0/${CFG.base}/Responses`);
+        if (off) url.searchParams.set('offset', off);
+        const r = await fetch(url, { headers:{ 'Authorization':'Bearer '+CFG.token } });
+        if (!r.ok) throw new Error('Airtable fetch error');
+        const d = await r.json();
+        recs = recs.concat(d.records.map(r=>r.fields));
+        off = d.offset;
+      } while (off);
+    }
+    renderDashboard(recs);
+  } catch(e) {
+    dash.innerHTML = `<div class="card" style="margin-top:20px;text-align:center">
+      <p style="color:var(--danger)">Error loading data: ${e.message}</p>
+      <p style="font-size:13px;color:var(--muted);margin-top:8px">Check your Airtable credentials.</p>
+    </div>`;
+  }
+}
+
+function cnt(recs, field, val) {
+  return recs.filter(r => r[field] === val || (r[field]||'').split(',').includes(val)).length;
+}
+function pct(v, n) { return n>0 ? Math.round(v/n*100) : 0; }
+
+function renderDashboard(recs) {
+  window._recs = recs;
+  const n = recs.length;
+  const last = recs.length ? new Date(recs[recs.length-1].Timestamp||'').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '—';
+
+  const PALETTE = ['#1B2A4A','#C9A84C','#4A6FA5','#8BA3CC','#2E4278','#E8C87A','#D4E3F7','#6B7280'];
+
+  document.getElementById('adm-dashboard').innerHTML = `
+    <div class="adm-header">
+      <h1>Fear Is Data — Survey Results</h1>
+      <p>${n} response${n!==1?'s':''} collected · Last: ${last}${CFG.demo?' · Demo mode':''}</p>
+    </div>
+
+    <div class="adm-actions">
+      <button class="btn btn-primary" onclick="loadDashboard()">↻ Refresh</button>
+      <button class="btn btn-outline" onclick="exportCSV()">↓ Export CSV</button>
+      <a class="btn" style="background:var(--white);color:var(--muted);border:1.5px solid var(--border);
+        padding:10px 18px;font-size:13px;text-decoration:none;border-radius:9px" href="?">
+        ← Survey
+      </a>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-val">${n}</div><div class="stat-lbl">Total responses</div></div>
+      <div class="stat"><div class="stat-val">${pct(cnt(recs,'PrimaryResistor','fear'),n)}%</div><div class="stat-lbl">Primary: Fear archetype</div></div>
+      <div class="stat"><div class="stat-val">${pct(recs.filter(r=>+r.DashboardAccuracy<=2).length,n)}%</div><div class="stat-lbl">Dashboard poorly reflected reality</div></div>
+      <div class="stat"><div class="stat-val">${pct(recs.filter(r=>+r.ResistanceGaps>=4).length,n)}%</div><div class="stat-lbl">Resistance usually / always pointed to real gaps</div></div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Q3 · Primary resistor archetype <span>— dominant behaviour of most senior resistor</span></h3>
+        <div class="chart-wrap"><canvas id="c-primary"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Q4 · Patterns observed <span>— % of respondents who encountered each pattern</span></h3>
+        <div class="chart-wrap"><canvas id="c-patterns"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Q5 · Leadership response to resistance <span>— most common programme reaction</span></h3>
+        <div class="chart-wrap"><canvas id="c-response"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Q6 · Resistance → genuine programme gaps <span>— retrospective frequency</span></h3>
+        <div class="chart-wrap"><canvas id="c-gaps"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Q7 · Dashboard accuracy at peak tension <span>— formal vs. actual trajectory</span></h3>
+        <div class="chart-wrap"><canvas id="c-dash"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Q8 · Informal vs. formal information gap <span>— frequency of divergence</span></h3>
+        <div class="chart-wrap"><canvas id="c-informal"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Q9 · Most effective approach <span>— what actually worked</span></h3>
+        <div class="chart-wrap"><canvas id="c-effective"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Demographics · Industry <span>— respondent profile</span></h3>
+        <div class="chart-wrap"><canvas id="c-industry"></canvas></div>
+      </div>
+    </div>
+
+    <div class="quotes-card">
+      <h3>Q10 · Open text — "What resistance is actually telling you"</h3>
+      ${recs.filter(r=>r.OpenText&&r.OpenText.trim()).map(r=>`<div class="quote">"${r.OpenText.trim()}"</div>`).join('')
+        || '<p style="color:var(--muted);font-size:14px">No open text responses yet.</p>'}
+    </div>
+
+    <div class="raw-card">
+      <h3>Raw data — ${n} rows</h3>
+      <div style="overflow-x:auto">
+        <table class="raw-table">
+          <thead><tr>
+            <th>Role</th><th>Scale</th><th>Primary</th><th>Patterns</th>
+            <th>Ldp Response</th><th>Gaps</th><th>Dashboard</th>
+            <th>Informal</th><th>Industry</th><th>Years</th>
+          </tr></thead>
+          <tbody>
+            ${recs.map(r=>`<tr>
+              <td>${r.Role||'—'}</td><td>${r.Scale||'—'}</td>
+              <td>${r.PrimaryResistor||'—'}</td><td>${r.PatternsObserved||'—'}</td>
+              <td>${r.LeadershipResponse||'—'}</td><td>${r.ResistanceGaps||'—'}</td>
+              <td>${r.DashboardAccuracy||'—'}</td><td>${r.InformalVsFormal||'—'}</td>
+              <td>${r.Industry||'—'}</td><td>${r.YearsInTransformation||'—'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => drawCharts(recs, n, PALETTE), 80);
+}
+
+function drawCharts(recs, n, P) {
+  const base = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{
+      label: ctx => ` ${ctx.raw} (${pct(ctx.raw,n)}%)`
+    }}}
+  };
+  const hbar = { ...base, indexAxis:'y', scales:{ x:{beginAtZero:true,ticks:{stepSize:1}}, y:{ticks:{font:{size:11}}} } };
+  const vbar = { ...base, scales:{ y:{beginAtZero:true,ticks:{stepSize:1}}, x:{ticks:{font:{size:11}}} } };
+  const ring = { ...base, plugins:{ ...base.plugins, legend:{display:true,position:'right',labels:{font:{size:11},padding:10}} } };
+
+  function mk(id, type, labels, data, opts, colors) {
+    const c = document.getElementById(id); if(!c) return;
+    if (chartObjs[id]) chartObjs[id].destroy();
+    chartObjs[id] = new Chart(c, { type, data:{
+      labels, datasets:[{ data, backgroundColor:(colors||P).slice(0,data.length),
+        borderWidth:0, borderRadius: type==='bar'?4:0,
+        barThickness: type==='bar' ? 18 : undefined }]
+    }, options:opts });
+  }
+
+  mk('c-primary','doughnut',
+    ['Fear','Ego','Politics','Distrust','None'],
+    ['fear','ego','politics','distrust','none'].map(v=>cnt(recs,'PrimaryResistor',v)), ring);
+
+  mk('c-patterns','bar',
+    ['Fear','Ego','Politics','Distrust','None'],
+    ['fear','ego','politics','distrust','none'].map(v=>cnt(recs,'PatternsObserved',v)), hbar);
+
+  mk('c-response','bar',
+    ['More comms','Accommodation','Negotiation','Diagnostic','Escalation'],
+    ['communication','accommodation','negotiation','diagnostic','escalation'].map(v=>cnt(recs,'LeadershipResponse',v)), hbar);
+
+  mk('c-gaps','bar',
+    ['Rarely/never','Occasionally','Half the time','Most of the time','Almost always'],
+    ['1','2','3','4','5'].map(v=>recs.filter(r=>r.ResistanceGaps===v).length), vbar);
+
+  mk('c-dash','bar',
+    ['Very accurately','Mostly','Somewhat','Poorly','Very poorly'],
+    ['5','4','3','2','1'].map(v=>recs.filter(r=>r.DashboardAccuracy===v).length), vbar);
+
+  mk('c-informal','bar',
+    ['Rarely/never','Occasionally','Regularly','Very frequently'],
+    ['rarely','occasionally','regularly','very_frequently'].map(v=>cnt(recs,'InformalVsFormal',v)), vbar);
+
+  mk('c-effective','bar',
+    ['Comms','Training','Conversations','Incentives','Pressure','Nothing'],
+    ['communication','training','conversations','incentives','pressure','nothing'].map(v=>cnt(recs,'MostEffective',v)), hbar);
+
+  const inds = ['financial_services','consulting','technology','healthcare','manufacturing','public_sector','retail_consumer','energy','other'];
+  const indL = ['Finance','Consulting','Tech','Healthcare','Mfg','Public','Retail','Energy','Other'];
+  mk('c-industry','doughnut', indL, inds.map(v=>cnt(recs,'Industry',v)), ring);
+}
+
+// ═══════════════════════════════════════════════
+// CSV EXPORT
+// ═══════════════════════════════════════════════
+function exportCSV() {
+  const recs = window._recs || [];
+  if (!recs.length) { alert('No data to export.'); return; }
+  const H = ['Timestamp','Role','Scale','PrimaryResistor','PatternsObserved',
+    'LeadershipResponse','ResistanceGaps','DashboardAccuracy','InformalVsFormal',
+    'MostEffective','OpenText','Industry','YearsInTransformation'];
+  const rows = recs.map(r => H.map(h => `"${(r[h]||'').toString().replace(/"/g,'""')}"`).join(','));
+  const csv = [H.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = `fear-is-data-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+// GO
+// ═══════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
